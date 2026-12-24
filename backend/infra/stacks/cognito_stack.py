@@ -76,6 +76,14 @@ class CognitoStack(cdk.Stack):
                 scopes=[cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL, cognito.OAuthScope.PROFILE],
             ),
             read_attributes=cognito.ClientAttributes().with_custom_attributes("team"),
+            # Security: explicitly scope write access so end users CANNOT modify
+            # their own custom:team attribute via UpdateUserAttributes. Omitting
+            # write_attributes lets Cognito grant write to all attributes, which
+            # would allow a user to change custom:team and assume another team's
+            # IAM role (rules-based role mapping is keyed on custom:team). Team
+            # membership is assigned only by admins via AdminCreateUser /
+            # AdminUpdateUserAttributes, which bypass this client-level restriction.
+            write_attributes=cognito.ClientAttributes().with_standard_attributes(email=True),
         )
 
         # ── Identity Pool (created first so roles can reference its ID) ──
